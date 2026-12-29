@@ -1,0 +1,49 @@
+# Proyecto Móviles
+
+Base compartida para una aplicación móvil de acompañamiento y respuesta ante
+emergencias. Este repositorio contiene una página inicial (`index.html`) y los
+primeros contratos de dominio, adaptadores y componentes reutilizables de la app.
+
+## Estructura
+
+```text
+src/
+├── adapters/shared/          # Adaptadores en memoria y almacenamiento asíncrono
+├── domain/shared/            # Roles, estados y eventos de dominio
+├── ports/shared/             # Contratos para eventos y almacenamiento
+└── presentation/
+    ├── atoms/base/           # Componentes y plantillas de interfaz
+    └── theme/                # Tokens visuales
+```
+
+### Dominio y puertos
+
+- `roles.ts` define `UserRole`, `EmergencyStatus` y `AlertKind`.
+- `events.ts` define la unión discriminada `DomainEvent` para eventos como
+  `SeniorCheckedIn`, `FallDetected`, `RiskPolicyUpdated`, `AutoWellbeingAlertFired`
+  y `RescueConfirmed`.
+- `IEventBusPort` e `IStoragePort` definen contratos independientes de la
+  infraestructura. `InMemoryEventBus` publica eventos de forma asíncrona y
+  permite cancelar suscripciones.
+- `AsyncStorageAdapter` implementa el puerto de almacenamiento mediante una
+  instancia inyectada con la interfaz `AsyncKeyValueStorage`; no importa ni instala
+  una biblioteca de almacenamiento concreta.
+
+### Presentación
+
+Los componentes de `presentation/atoms/base` son `AppButton`, `AppText`,
+`AppCard`, `AppInput`, `PhoneScreenTemplate` y `RoleTabTemplate`.
+`presentation/theme/tokens.ts` centraliza colores, tipografías, tamaños,
+espaciados y objetivos táctiles mínimos de 44 px (general) y 64 px (adulto mayor).
+
+Las familias tipográficas configuradas en los tokens son Nunito, Atkinson
+Hyperlegible e IBM Plex Mono. La aplicación deberá cargar esas fuentes mediante
+la solución de fuentes que se elija para el proyecto.
+
+## Estado y ejecución
+
+Esta base todavía no incluye una configuración de aplicación React Native,
+manifiesto de dependencias, scripts de compilación ni pruebas. Por ello, aún no
+hay un comando de instalación o ejecución definido. Al incorporar el proyecto de
+app, se deberán añadir las dependencias de React Native y configurar la carga de
+fuentes y los scripts correspondientes.
