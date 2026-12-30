@@ -15,7 +15,9 @@ src/
 │       ├── entities/         # Solicitudes, verificaciones de cámara y videollamadas
 │       ├── services/         # Decisiones de escalamiento de riesgo
 │       └── value-objects/    # Niveles y políticas de riesgo
-├── ports/shared/             # Contratos para eventos y almacenamiento
+├── ports/
+│   ├── shared/               # Contratos para eventos y almacenamiento
+│   └── verification/         # Contratos para cámara, IA, llamadas y temporizadores
 └── presentation/
     ├── atoms/base/           # Componentes y plantillas de interfaz
     └── theme/                # Tokens visuales
@@ -36,6 +38,9 @@ src/
 - `verification/services/RiskEscalationDomainService.ts` evalúa el estado de la
   solicitud, el nivel de riesgo y el veredicto de IA para decidir si continúa
   el monitoreo, se inicia una videollamada, se avisa a la familia o se escala a SOS.
+- `ports/verification` define los contratos de captura de cámara/galería/video,
+  análisis de fotogramas, videollamada, tono de llamada y programación de
+  verificaciones automáticas y sus tiempos de gracia.
 - `IEventBusPort` e `IStoragePort` definen contratos independientes de la
   infraestructura. `InMemoryEventBus` publica eventos de forma asíncrona y
   permite cancelar suscripciones.
