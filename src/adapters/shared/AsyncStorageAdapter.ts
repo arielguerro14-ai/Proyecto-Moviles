@@ -19,7 +19,12 @@ export class AsyncStorageAdapter implements IStoragePort {
   }
 
   async set<TValue>(key: string, value: TValue): Promise<void> {
-    await this.storage.setItem(key, JSON.stringify(value));
+    const serializedValue = JSON.stringify(value);
+    if (serializedValue === undefined) {
+      throw new TypeError(`Value for key "${key}" cannot be serialized to JSON.`);
+    }
+
+    await this.storage.setItem(key, serializedValue);
   }
 
   async remove(key: string): Promise<void> {
