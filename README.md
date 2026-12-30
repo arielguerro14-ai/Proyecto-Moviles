@@ -62,7 +62,14 @@ la solución de fuentes que se elija para el proyecto.
 ## Estado y ejecución
 
 Esta base todavía no incluye una configuración de aplicación React Native,
-manifiesto de dependencias, scripts de compilación ni pruebas. Por ello, aún no
-hay un comando de instalación o ejecución definido. Al incorporar el proyecto de
-app, se deberán añadir las dependencias de React Native y configurar la carga de
-fuentes y los scripts correspondientes.
+ni scripts de compilación de la aplicación. Para instalar las herramientas de
+prueba y ejecutar las pruebas y la comprobación de tipos:
+
+```sh
+npm install
+npm test
+npm run typecheck
+```
+
+Al incorporar la aplicación React Native, se deberán añadir sus dependencias,
+configurar la carga de fuentes y definir los comandos de compilación.
