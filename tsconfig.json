@@ -9,10 +9,7 @@
     "types": ["node"]
   },
   "include": [
-    "src/adapters/shared/AsyncStorageAdapter.ts",
-    "src/domain/verification/**/*.ts",
-    "src/ports/shared/IStoragePort.ts",
-    "src/ports/verification/**/*.ts",
+    "src/**/*.ts",
     "tests/**/*.test.ts"
   ]
 }

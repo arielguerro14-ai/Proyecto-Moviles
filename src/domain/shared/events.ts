@@ -1,4 +1,5 @@
 import type { AlertKind, EmergencyStatus, UserRole } from './roles';
+import type { RiskLevel, WellbeingRequestKind } from '../verification/value-objects/RiskLevel';
 
 interface DomainEventBase {
   readonly eventId: string;
@@ -44,14 +45,16 @@ export type DomainEvent =
       readonly seniorId: string;
       readonly alertId: string;
       readonly requestedAt: string;
-      readonly kind: 'sos_manual';
+      readonly kind: 'sos_manual' | 'sos_escalation';
     })
   | (DomainEventBase & {
       readonly type: 'RiskPolicyUpdated';
       readonly policyId: string;
       readonly updatedBy: string;
-      readonly inactivityThresholdMinutes: number;
-      readonly countdownSeconds: number;
+      readonly riskLevel: RiskLevel;
+      readonly inactivityThresholdG: number;
+      readonly autoAlertIntervalMinutes: number;
+      readonly gracePeriodMinutes: number;
     })
   | (DomainEventBase & {
       readonly type: 'AutoWellbeingAlertFired';
@@ -59,6 +62,25 @@ export type DomainEvent =
       readonly alertId: string;
       readonly kind: 'inactivity';
       readonly firedAt: string;
+    })
+  | (DomainEventBase & {
+      readonly type: 'WellbeingRequestCreated';
+      readonly seniorId: string;
+      readonly requestId: string;
+      readonly origin: 'manual' | 'auto_risk_timer';
+      readonly kind: WellbeingRequestKind;
+    })
+  | (DomainEventBase & {
+      readonly type: 'WellbeingRequestResponded';
+      readonly seniorId: string;
+      readonly requestId: string;
+    })
+  | (DomainEventBase & {
+      readonly type: 'WellbeingRequestEscalated';
+      readonly seniorId: string;
+      readonly requestId: string;
+      readonly riskLevel: RiskLevel;
+      readonly action: 'family_notice' | 'video_call' | 'sos_alert';
     })
   | (DomainEventBase & {
       readonly type: 'InactivityCheckStarted';

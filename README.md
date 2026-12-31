@@ -9,6 +9,7 @@ primeros contratos de dominio, adaptadores y componentes reutilizables de la app
 ```text
 src/
 ├── adapters/shared/          # Adaptadores en memoria y almacenamiento asíncrono
+├── application/verification/ # Casos de uso de políticas, alertas, cámara y llamadas
 ├── domain/
 │   ├── shared/               # Roles, estados y eventos de dominio
 │   └── verification/
@@ -17,7 +18,7 @@ src/
 │       └── value-objects/    # Niveles y políticas de riesgo
 ├── ports/
 │   ├── shared/               # Contratos para eventos y almacenamiento
-│   └── verification/         # Contratos para cámara, IA, llamadas y temporizadores
+│   └── verification/         # Contratos para cámara, IA, llamadas, solicitudes y temporizadores
 └── presentation/
     ├── atoms/base/           # Componentes y plantillas de interfaz
     └── theme/                # Tokens visuales
@@ -40,7 +41,13 @@ src/
   el monitoreo, se inicia una videollamada, se avisa a la familia o se escala a SOS.
 - `ports/verification` define los contratos de captura de cámara/galería/video,
   análisis de fotogramas, videollamada, tono de llamada y programación de
-  verificaciones automáticas y sus tiempos de gracia.
+  verificaciones automáticas y sus tiempos de gracia. El scheduler recibe
+  callbacks de vencimiento y permite cancelar tanto el chequeo como la gracia.
+- `application/verification` implementa el cambio de política y el temporizador
+  automático, las solicitudes y respuestas de bienestar, la verificación de
+  cámara con fallback a videollamada y el ciclo de videollamada/SOS. Los cambios
+  de política publican el umbral en g y el intervalo para que otros módulos
+  puedan reaccionar.
 - `IEventBusPort` e `IStoragePort` definen contratos independientes de la
   infraestructura. `InMemoryEventBus` publica eventos de forma asíncrona y
   permite cancelar suscripciones.

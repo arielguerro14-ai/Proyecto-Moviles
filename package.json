@@ -2,7 +2,7 @@
   "name": "proyecto-moviles",
   "private": true,
   "scripts": {
-    "test": "tsx --test tests/AsyncStorageAdapter.test.ts tests/verification.test.ts",
+    "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

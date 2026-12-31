@@ -1,6 +1,13 @@
 import type { CameraVerification } from '../../domain/verification/entities/CameraVerification';
-import type { WellbeingMedia } from '../../domain/verification/entities/WellbeingRequest';
+import type { RiskLevel } from '../../domain/verification/value-objects/RiskLevel';
+
+export interface CameraVisionPayload {
+  readonly frameA: string;
+  readonly frameB: string;
+  readonly frameDiffPercent: number;
+  readonly riskLevel: RiskLevel;
+}
 
 export interface ICameraVisionPort {
-  analyzeFrames(payload: WellbeingMedia): Promise<CameraVerification>;
+  analyzeFrames(payload: CameraVisionPayload): Promise<CameraVerification>;
 }
