@@ -2,6 +2,7 @@
   "name": "proyecto-moviles",
   "private": true,
   "scripts": {
+    "start": "expo start",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "server": "tsx server/index.ts"

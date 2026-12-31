@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { getRiskPolicy, type RiskLevel } from '../../../domain/verification/value-objects/RiskLevel';
 import { colors, spacing } from '../../theme/tokens';
@@ -25,6 +26,22 @@ export function AutoScheduleBanner({
   riskLevel,
 }: AutoScheduleBannerProps) {
   const intervalMinutes = getRiskPolicy(riskLevel).autoAlertIntervalMinutes;
+  const [displaySeconds, setDisplaySeconds] = useState(nextCheckSeconds);
+
+  useEffect(() => {
+    setDisplaySeconds(nextCheckSeconds);
+  }, [nextCheckSeconds]);
+
+  useEffect(() => {
+    if (paused) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setDisplaySeconds((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [paused]);
 
   return (
     <AppCard accessibilityLabel="Programación de verificaciones automáticas">
@@ -39,7 +56,7 @@ export function AutoScheduleBanner({
       </AppText>
       <CountdownTimer
         label={paused ? 'Tiempo restante al pausar' : 'Próxima revisión'}
-        seconds={nextCheckSeconds}
+        seconds={displaySeconds}
       />
       <View style={styles.actions}>
         <AppButton disabled={busy} onPress={onToggle} variant="secondary">

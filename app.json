@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Taita M3 Demo",
+    "slug": "taita-m3-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Taita necesita acceso a la cámara para responder verificaciones de bienestar.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Taita necesita acceso a fotos y videos para responder verificaciones.",
+          "cameraPermission": "Taita necesita acceso a la cámara para responder verificaciones.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
