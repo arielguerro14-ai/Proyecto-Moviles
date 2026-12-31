@@ -1,5 +1,8 @@
+import { registerGlobals } from '@livekit/react-native';
 import { Room } from 'livekit-client';
 import type { IVideoCallPort } from '../../ports/verification/IVideoCallPort';
+
+let webRtcGlobalsRegistered = false;
 
 export interface LiveKitCredentials {
   readonly serverUrl: string;
@@ -56,6 +59,10 @@ export class WebRtcVideoCallAdapter implements IVideoCallPort {
   private async connect(): Promise<void> {
     if (this.connected) {
       throw new Error('A LiveKit video call is already connected.');
+    }
+    if (!webRtcGlobalsRegistered) {
+      registerGlobals();
+      webRtcGlobalsRegistered = true;
     }
     const credentials = await this.credentialsProvider.getJoinCredentials();
     if (!credentials.serverUrl.trim() || !credentials.participantToken.trim()) {

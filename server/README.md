@@ -9,7 +9,9 @@ the request body to 12 MiB. The Gemini key is only read on the server.
 The mobile app must set the camera adapter endpoint to the deployed API URL.
 For LiveKit, provide `WebRtcVideoCallAdapter` with a credentials provider that
 obtains short-lived participant tokens from a trusted backend; never embed a
-LiveKit API secret in the app.
+LiveKit API secret in the app. The adapter registers the LiveKit WebRTC globals
+before connecting. Native iOS/Android builds still need the installation steps
+and Expo config plugin required by `@livekit/react-native`.
 
 `AutoCheckTimerAdapter.initialize()` requests notification permission and must
 be called during app setup. Background notifications can resume the in-memory
