@@ -3,11 +3,33 @@
   "private": true,
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "server": "tsx server/index.ts"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/jpeg-js": "^0.3.0",
     "@types/node": "^22.10.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "@livekit/react-native": "^3.2.0",
+    "@livekit/react-native-expo-plugin": "^1.2.0",
+    "@livekit/react-native-webrtc": "^150.2.0",
+    "base64-js": "^1.5.1",
+    "expo": "^58.1.5",
+    "expo-av": "^16.0.8",
+    "expo-camera": "^58.0.15",
+    "expo-image-manipulator": "^58.0.16",
+    "expo-image-picker": "^58.0.10",
+    "expo-notifications": "^58.1.12",
+    "expo-video-thumbnails": "^58.0.3",
+    "express": "^5.3.0",
+    "jpeg-js": "^0.4.4",
+    "livekit-client": "^2.26.3",
+    "react": "^19.3.1",
+    "react-native": "^0.89.1"
   }
 }

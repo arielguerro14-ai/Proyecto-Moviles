@@ -9,6 +9,7 @@
     "types": ["node"]
   },
   "include": [
+    "server/**/*.ts",
     "src/**/*.ts",
     "tests/**/*.test.ts"
   ]

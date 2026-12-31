@@ -36,6 +36,7 @@ export class RunAutoCheckSchedulerUseCase {
   private readonly callsStartedForEscalation = new Set<string>();
   private riskLevel: RiskLevel;
   private remainingSeconds: number;
+  private lastTickAt: string;
   private dailyCount = 0;
   private countDay: string;
   private paused = false;
@@ -46,7 +47,8 @@ export class RunAutoCheckSchedulerUseCase {
     this.runtime = resolveUseCaseRuntime(dependencies.runtime);
     this.riskLevel = dependencies.riskLevel;
     this.remainingSeconds = this.intervalSeconds;
-    this.countDay = this.runtime.now().slice(0, 10);
+    this.lastTickAt = this.runtime.now();
+    this.countDay = this.lastTickAt.slice(0, 10);
     this.unsubscribe = [
       dependencies.eventBus.subscribe('SeniorCheckedIn', async (event) => {
         if (event.seniorId === dependencies.seniorId) {
@@ -100,6 +102,7 @@ export class RunAutoCheckSchedulerUseCase {
     if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0) {
       throw new RangeError('Elapsed seconds must be a finite positive number.');
     }
+    this.lastTickAt = this.runtime.now();
     if (this.paused || await this.hasPendingRequest()) {
       return null;
     }
@@ -122,8 +125,9 @@ export class RunAutoCheckSchedulerUseCase {
       return existing;
     }
 
-    await this.dependencies.scheduler.cancelScheduledCheck();
+    await this.cancelCountdown();
     this.remainingSeconds = 0;
+    this.lastTickAt = this.runtime.now();
     const request: WellbeingRequest = {
       id: this.runtime.createId(),
       status: 'pending',
@@ -170,14 +174,15 @@ export class RunAutoCheckSchedulerUseCase {
     }
 
     this.activeRequestId = request.id;
-    await this.dependencies.scheduler.cancelScheduledCheck();
+    await this.cancelCountdown();
     await this.scheduleGracePeriod(request);
   }
 
   async changeRiskLevel(level: RiskLevel): Promise<void> {
     this.riskLevel = level;
     this.remainingSeconds = getRiskPolicy(level).autoAlertIntervalMinutes * 60;
-    await this.dependencies.scheduler.cancelScheduledCheck();
+    this.lastTickAt = this.runtime.now();
+    await this.cancelCountdown();
     if (!this.paused && !(await this.hasPendingRequest())) {
       this.started = true;
       await this.scheduleCountdownTick();
@@ -186,7 +191,8 @@ export class RunAutoCheckSchedulerUseCase {
 
   async pause(): Promise<void> {
     this.paused = true;
-    await this.dependencies.scheduler.cancelScheduledCheck();
+    this.lastTickAt = this.runtime.now();
+    await this.cancelCountdown();
   }
 
   async resume(): Promise<void> {
@@ -194,6 +200,7 @@ export class RunAutoCheckSchedulerUseCase {
       return;
     }
     this.paused = false;
+    this.lastTickAt = this.runtime.now();
     this.started = true;
     await this.scheduleCountdownTick();
   }
@@ -284,7 +291,7 @@ export class RunAutoCheckSchedulerUseCase {
 
   async dispose(): Promise<void> {
     this.unsubscribe.forEach((unsubscribe) => unsubscribe());
-    await this.dependencies.scheduler.cancelScheduledCheck();
+    await this.cancelCountdown();
     await this.dependencies.scheduler.cancelGraceTimeout();
   }
 
@@ -303,8 +310,28 @@ export class RunAutoCheckSchedulerUseCase {
 
     const seconds = Math.min(1, this.remainingSeconds);
     await this.dependencies.scheduler.scheduleNextCheck(seconds, async () => {
-      await this.tick(seconds);
+      await this.tick(this.getElapsedSecondsSinceLastTick());
     });
+    await this.dependencies.scheduler.scheduleBackgroundCheck?.(
+      this.remainingSeconds,
+      async () => {
+        await this.tick(this.remainingSeconds);
+      },
+    );
+  }
+
+  private async cancelCountdown(): Promise<void> {
+    await this.dependencies.scheduler.cancelScheduledCheck();
+    await this.dependencies.scheduler.cancelBackgroundCheck?.();
+  }
+
+  private getElapsedSecondsSinceLastTick(): number {
+    const lastTickAtMs = Date.parse(this.lastTickAt);
+    const now = this.runtime.now();
+    const nowMs = Date.parse(now);
+    return Number.isFinite(lastTickAtMs) && Number.isFinite(nowMs)
+      ? Math.max(1, Math.floor((nowMs - lastTickAtMs) / 1000))
+      : 1;
   }
 
   private async scheduleGracePeriod(request: WellbeingRequest): Promise<void> {
@@ -351,6 +378,7 @@ export class RunAutoCheckSchedulerUseCase {
     await this.dependencies.scheduler.cancelGraceTimeout();
     this.activeRequestId = null;
     this.remainingSeconds = this.intervalSeconds;
+    this.lastTickAt = this.runtime.now();
     if (!this.paused && this.started) {
       await this.scheduleCountdownTick();
     }
