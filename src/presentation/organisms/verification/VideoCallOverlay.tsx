@@ -15,19 +15,23 @@ export interface VideoCallOverlayProps {
   readonly session: VideoCallSession;
   readonly busy?: boolean;
   readonly onAnswer: () => void | Promise<void>;
+  readonly onDeclineCall: () => void | Promise<void>;
   readonly onDeclineOrRequestSos: () => void | Promise<void>;
+  readonly onHangUp: () => void | Promise<void>;
   readonly onToggleMute: () => void | Promise<void>;
   readonly onToggleCamera: () => void | Promise<void>;
   readonly onEscalateSos: () => void | Promise<void>;
-  readonly onEcu911: () => void | Promise<void>;
+  readonly onEcu911?: () => void | Promise<void>;
 }
 
 export function VideoCallOverlay({
   busy = false,
   onAnswer,
+  onDeclineCall,
   onDeclineOrRequestSos,
   onEcu911,
   onEscalateSos,
+  onHangUp,
   onToggleCamera,
   onToggleMute,
   role,
@@ -58,9 +62,14 @@ export function VideoCallOverlay({
       {session.status === 'idle' ? (
         <AppText style={styles.muted}>No hay una llamada activa.</AppText>
       ) : (
-        <AppText accessibilityRole="timer" style={styles.timer} variant="mono">
-          {formatCountdownMmSs(session.elapsedSeconds)}
-        </AppText>
+        <>
+          <AppText accessibilityRole="timer" style={styles.timer} variant="mono">
+            {formatCountdownMmSs(session.elapsedSeconds)}
+          </AppText>
+          <AppText style={styles.muted}>
+            Simulación local: no transmite audio o video entre dispositivos.
+          </AppText>
+        </>
       )}
       {error ? (
         <AppText accessibilityLiveRegion="polite" style={styles.error}>
@@ -68,23 +77,33 @@ export function VideoCallOverlay({
         </AppText>
       ) : null}
 
-      {isSenior && session.status === 'ringing' ? (
+      {session.status === 'ringing' ? (
         <View style={styles.actions}>
           <AppButton disabled={busy} onPress={() => void runAction(onAnswer)} seniorFriendly>
-            CONTESTAR
+            {isSenior ? 'CONTESTAR' : 'Contestar llamada'}
           </AppButton>
-          <AppButton
-            disabled={busy}
-            onPress={() => void runAction(onDeclineOrRequestSos)}
-            seniorFriendly
-            variant="danger"
-          >
-            NO PUEDO / PEDIR SOS
-          </AppButton>
+          {isSenior ? (
+            <AppButton
+              disabled={busy}
+              onPress={() => void runAction(onDeclineOrRequestSos)}
+              seniorFriendly
+              variant="danger"
+            >
+              NO PUEDO / PEDIR SOS
+            </AppButton>
+          ) : (
+            <AppButton
+              disabled={busy}
+              onPress={() => void runAction(onDeclineCall)}
+              variant="secondary"
+            >
+              Rechazar llamada
+            </AppButton>
+          )}
         </View>
       ) : null}
 
-      {!isSenior && session.status === 'connected' ? (
+      {session.status === 'connected' ? (
         <>
           <View style={styles.actions}>
             <CallControlBtn
@@ -99,12 +118,17 @@ export function VideoCallOverlay({
             />
           </View>
           <View style={styles.actions}>
+            <AppButton disabled={busy} onPress={() => void runAction(onHangUp)} variant="danger">
+              Finalizar llamada
+            </AppButton>
             <AppButton disabled={busy} onPress={() => void runAction(onEscalateSos)} variant="danger">
-              Escalar a SOS
+              Pedir ayuda / SOS
             </AppButton>
-            <AppButton disabled={busy} onPress={() => void runAction(onEcu911)} variant="danger">
-              ECU-911
-            </AppButton>
+            {!isSenior && onEcu911 ? (
+              <AppButton disabled={busy} onPress={() => void runAction(onEcu911)} variant="danger">
+                ECU-911
+              </AppButton>
+            ) : null}
           </View>
         </>
       ) : null}

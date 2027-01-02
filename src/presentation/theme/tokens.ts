@@ -11,9 +11,9 @@ export const colors = {
 } as const;
 
 export const fonts = {
-  heading: 'Nunito',
-  body: 'Atkinson Hyperlegible',
-  mono: 'IBM Plex Mono',
+  heading: 'System',
+  body: 'System',
+  mono: 'Courier New',
 } as const;
 
 export const fontSizes = {

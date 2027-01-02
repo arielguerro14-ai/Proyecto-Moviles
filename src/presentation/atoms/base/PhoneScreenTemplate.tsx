@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type ScrollViewProps,
   type ViewStyle,
@@ -26,6 +27,8 @@ export function PhoneScreenTemplate({
   subtitle,
   title,
 }: PhoneScreenTemplateProps) {
+  const { width } = useWindowDimensions();
+  const compact = width < 600;
   const content = (
     <>
       {title ? <AppText accessibilityRole="header" variant="title">{title}</AppText> : null}
@@ -39,13 +42,26 @@ export function PhoneScreenTemplate({
       {scrollable ? (
         <ScrollView
           {...scrollViewProps}
-          contentContainerStyle={[styles.content, contentContainerStyle]}
+          contentContainerStyle={[
+            styles.content,
+            styles.responsiveContent,
+            compact && styles.compactContent,
+            contentContainerStyle,
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           {content}
         </ScrollView>
       ) : (
-        <View style={[styles.content, styles.fixedContent, contentContainerStyle]}>
+        <View
+          style={[
+            styles.content,
+            styles.responsiveContent,
+            styles.fixedContent,
+            compact && styles.compactContent,
+            contentContainerStyle,
+          ]}
+        >
           {content}
         </View>
       )}
@@ -63,10 +79,19 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
   },
+  responsiveContent: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 1180,
+  },
+  compactContent: {
+    paddingHorizontal: spacing.sm,
+  },
   fixedContent: {
     flex: 1,
   },
   subtitle: {
     color: colors.textMuted,
+    lineHeight: 22,
   },
 });

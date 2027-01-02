@@ -13,12 +13,14 @@ export interface AutoScheduleBannerProps {
   readonly nextCheckSeconds: number;
   readonly paused: boolean;
   readonly busy?: boolean;
+  readonly hasPendingRequest?: boolean;
   readonly onToggle: () => void;
   readonly onTriggerNow: () => void;
 }
 
 export function AutoScheduleBanner({
   busy = false,
+  hasPendingRequest = false,
   nextCheckSeconds,
   onToggle,
   onTriggerNow,
@@ -60,9 +62,9 @@ export function AutoScheduleBanner({
       />
       <View style={styles.actions}>
         <AppButton disabled={busy} onPress={onToggle} variant="secondary">
-          {paused ? 'Activar' : 'Pausar'}
+          {paused ? 'Reanudar' : 'Pausar'}
         </AppButton>
-        <AppButton disabled={busy || paused} onPress={onTriggerNow}>
+        <AppButton disabled={busy || paused || hasPendingRequest} onPress={onTriggerNow}>
           Probar ciclo
         </AppButton>
       </View>

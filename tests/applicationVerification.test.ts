@@ -334,16 +334,10 @@ test('manual requests preserve editable content and written responses reset the 
   assert.equal(request.messagePrompt, '¿Puedes enviarnos una foto?');
   assert.equal(request.origin, 'manual');
 
-  const validateCamera = new ValidateSeniorCameraUseCase(
-    new FakeCameraVision(),
-    fixture.videoCall,
-  );
   const respond = new RespondWellbeingUseCase(
     fixture.requests,
-    validateCamera,
     fixture.videoCall,
     fixture.eventBus,
-    fixture.runtime,
   );
   const response = await respond.execute({
     seniorId,
@@ -354,6 +348,10 @@ test('manual requests preserve editable content and written responses reset the 
 
   assert.equal(response.status, 'responded');
   assert.equal(response.responseMessage, 'Estoy bien.');
+  assert.equal(
+    (await fixture.requests.findById(request.id))?.responseMessage,
+    'Estoy bien.',
+  );
   assert.equal(fixture.scheduler.nextAutoCheckSeconds, 14_400);
   assert.equal(fixture.schedulerPort.graceCallback, null);
   await fixture.scheduler.dispose();
@@ -374,9 +372,9 @@ test('photo and video responses automatically send both frames and risk to AI', 
   const cameraVision = new FakeCameraVision();
   const respond = new RespondWellbeingUseCase(
     fixture.requests,
-    new ValidateSeniorCameraUseCase(cameraVision, fixture.videoCall),
     fixture.videoCall,
     fixture.eventBus,
+    new ValidateSeniorCameraUseCase(cameraVision, fixture.videoCall),
     fixture.runtime,
   );
 

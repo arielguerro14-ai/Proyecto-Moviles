@@ -95,6 +95,7 @@ export function CameraCheckPanel({
 
       <AutoScheduleBanner
         busy={busy}
+        hasPendingRequest={request?.status === 'pending'}
         nextCheckSeconds={nextCheckSeconds}
         onToggle={() => void runAction(
           autoChecksPaused ? onResumeAutoChecks : onPauseAutoChecks,

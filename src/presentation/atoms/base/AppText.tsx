@@ -29,5 +29,6 @@ const styles = StyleSheet.create({
   text: {
     color: colors.text,
     includeFontPadding: false,
+    lineHeight: 22,
   },
 });

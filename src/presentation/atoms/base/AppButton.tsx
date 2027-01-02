@@ -6,7 +6,7 @@ import {
   type PressableProps,
   type ViewStyle,
 } from 'react-native';
-import { colors, fonts, touchTargets } from '../../theme/tokens';
+import { colors, fonts, spacing, touchTargets } from '../../theme/tokens';
 import { AppText } from './AppText';
 
 export type AppButtonVariant = 'primary' | 'secondary' | 'danger';
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     minHeight: touchTargets.general,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderRadius: 12,
   },

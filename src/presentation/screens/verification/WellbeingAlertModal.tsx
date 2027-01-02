@@ -37,7 +37,10 @@ export function WellbeingAlertModal({
       visible={visible && request !== null}
     >
       <View accessibilityViewIsModal style={styles.backdrop}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
           {request ? (
             <>
               <SeniorWellbeingAlertOverlay
@@ -79,13 +82,18 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+    width: '100%',
+    alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: spacing.md,
     gap: spacing.md,
   },
   composer: {
+    width: '100%',
+    maxWidth: 640,
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: 16,
+    borderRadius: 20,
     backgroundColor: colors.surface,
   },
 });

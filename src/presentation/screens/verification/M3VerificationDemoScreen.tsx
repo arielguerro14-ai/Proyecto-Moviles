@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { WellbeingRequest } from '../../../domain/verification/entities/WellbeingRequest';
 import type { VideoCallOrigin, VideoCallSession } from '../../../domain/verification/entities/VideoCallSession';
 import type { RiskLevel, WellbeingRequestKind } from '../../../domain/verification/value-objects/RiskLevel';
@@ -121,6 +121,9 @@ function makeSosEvent(): DomainEvent {
 }
 
 export function M3VerificationDemoScreen() {
+  const { width } = useWindowDimensions();
+  const isWideLayout = width >= 900;
+  const isCompactLayout = width < 600;
   const [lastError, setLastError] = useState<string | null>(null);
   const errorHandlerRef = useRef<(error: unknown) => void>(() => {});
   errorHandlerRef.current = (error) => setLastError(errorMessage(error));
@@ -196,14 +199,19 @@ export function M3VerificationDemoScreen() {
         if (escalatedRequest) {
           setRequest({ ...escalatedRequest, escalatedOnTimeout: true });
         }
-        setCallSession({
-          status: 'ringing',
-          origin: 'risk_escalation',
-          elapsedSeconds: 0,
-          isMuted: false,
-          isCameraEnabled: true,
-        });
-        setRole('senior');
+        if (event.action === 'family_notice') {
+          setCallSession(createInitialCallSession());
+          setRole('family');
+        } else {
+          setCallSession({
+            status: 'ringing',
+            origin: 'risk_escalation',
+            elapsedSeconds: 0,
+            isMuted: false,
+            isCameraEnabled: true,
+          });
+          setRole('senior');
+        }
         setLastEvent(`WellbeingRequestEscalated: ${event.action}.`);
       }),
     ];
@@ -214,6 +222,18 @@ export function M3VerificationDemoScreen() {
       void services.scheduler.dispose().catch((error) => errorHandlerRef.current(error));
     };
   }, [services]);
+
+  useEffect(() => {
+    if (callSession.status !== 'connected') {
+      return;
+    }
+    const timer = setInterval(() => {
+      setCallSession((session) => session.status === 'connected'
+        ? { ...session, elapsedSeconds: session.elapsedSeconds + 1 }
+        : session);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [callSession.status]);
 
   async function changeRisk(level: RiskLevel): Promise<void> {
     setLastError(null);
@@ -275,12 +295,12 @@ export function M3VerificationDemoScreen() {
       const media = await cameraCapture.captureTwoFramesFromCamera();
       const responder = new RespondWellbeingUseCase(
         services.requests,
+        services.videoCall,
+        services.eventBus,
         new ValidateSeniorCameraUseCase(
           new GeminiCameraVisionAdapter({ endpoint }),
           services.videoCall,
         ),
-        services.videoCall,
-        services.eventBus,
       );
       const updated = await responder.execute({
         seniorId: SENIOR_ID,
@@ -297,7 +317,7 @@ export function M3VerificationDemoScreen() {
           isMuted: false,
           isCameraEnabled: true,
         });
-        setRole('senior');
+        setRole('family');
       } else {
         setRole('family');
       }
@@ -313,10 +333,6 @@ export function M3VerificationDemoScreen() {
     }
     const responder = new RespondWellbeingUseCase(
       services.requests,
-      new ValidateSeniorCameraUseCase(
-        new GeminiCameraVisionAdapter({ endpoint: cameraCheckEndpoint(apiBaseUrl) }),
-        services.videoCall,
-      ),
       services.videoCall,
       services.eventBus,
     );
@@ -340,18 +356,30 @@ export function M3VerificationDemoScreen() {
       isMuted: false,
       isCameraEnabled: true,
     });
-    setRole('senior');
+    setRole(role === 'senior' ? 'family' : 'senior');
   }
 
   async function answerCall(): Promise<void> {
     await services.videoCall.answerCall();
-    setCallSession((session) => ({ ...session, status: 'connected' }));
+    setCallSession((session) => ({ ...session, status: 'connected', elapsedSeconds: 0 }));
+  }
+
+  async function declineIncomingCall(): Promise<void> {
+    await services.videoCall.endCall();
+    setCallSession(createInitialCallSession());
+  }
+
+  async function hangUp(): Promise<void> {
+    await services.videoCall.endCall();
+    setCallSession(createInitialCallSession());
   }
 
   async function declineCallAndRequestSos(): Promise<void> {
     await services.videoCall.endCall();
     await services.eventBus.publish(makeSosEvent());
     setCallSession(createInitialCallSession());
+    setLastEvent('SOSRequested: el adulto mayor solicita ayuda.');
+    setRole('family');
   }
 
   async function toggleMute(): Promise<void> {
@@ -370,6 +398,9 @@ export function M3VerificationDemoScreen() {
   async function escalateSos(): Promise<void> {
     await services.eventBus.publish(makeSosEvent());
     setLastEvent('SOSRequested: escalamiento manual de la demo M3.');
+    if (role === 'senior') {
+      setRole('family');
+    }
   }
 
   async function runDemoAction(action: () => Promise<void>): Promise<void> {
@@ -399,14 +430,16 @@ export function M3VerificationDemoScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={styles.roleSwitcher}>
+      <View style={[styles.roleSwitcher, isCompactLayout && styles.compactRoleSwitcher]}>
         <AppButton
+          style={isCompactLayout ? styles.compactRoleButton : undefined}
           onPress={() => setRole('family')}
           variant={role === 'family' ? 'primary' : 'secondary'}
         >
           Familia · M3
         </AppButton>
         <AppButton
+          style={isCompactLayout ? styles.compactRoleButton : undefined}
           onPress={() => setRole('senior')}
           variant={role === 'senior' ? 'primary' : 'secondary'}
         >
@@ -415,8 +448,8 @@ export function M3VerificationDemoScreen() {
       </View>
 
       {role === 'family' ? (
-        <View style={styles.familyContent}>
-          <View style={styles.testControls}>
+        <View style={[styles.familyContent, isWideLayout && styles.wideFamilyContent]}>
+          <View style={[styles.testControls, isWideLayout && styles.wideTestControls]}>
             <AppInput
               autoCapitalize="none"
               autoCorrect={false}
@@ -451,13 +484,12 @@ export function M3VerificationDemoScreen() {
                   session={callSession}
                   busy={busy}
                   onAnswer={answerCall}
+                  onDeclineCall={declineIncomingCall}
                   onDeclineOrRequestSos={declineCallAndRequestSos}
-                  onToggleMute={() => void toggleMute()}
-                  onToggleCamera={() => void toggleCamera()}
+                  onHangUp={hangUp}
+                  onToggleMute={toggleMute}
+                  onToggleCamera={toggleCamera}
                   onEscalateSos={escalateSos}
-                  onEcu911={async () => {
-                    throw new Error('El despacho ECU-911 pertenece a M4 y no forma parte de esta demo M3.');
-                  }}
                 />
               </View>
             ) : null}
@@ -465,9 +497,11 @@ export function M3VerificationDemoScreen() {
         </View>
       ) : (
         <View style={styles.seniorContent}>
-          <AppText style={styles.demoNotice}>
-            Simulación local M3: el cambio de rol representa la pantalla del adulto mayor.
-          </AppText>
+          {request?.status !== 'pending' ? (
+            <AppText style={styles.demoNotice}>
+              Simulación local M3: el cambio de rol representa la pantalla del adulto mayor.
+            </AppText>
+          ) : null}
           {request?.status === 'pending' && cameraPermission?.granted ? (
             <CameraView
               ref={cameraRef}
@@ -476,28 +510,45 @@ export function M3VerificationDemoScreen() {
               style={styles.camera}
             />
           ) : null}
-          {request?.status === 'pending' && !cameraPermission?.granted ? (
+          {callSession.status !== 'idle' ? (
+            <View style={styles.seniorCall}>
+              <VideoCallScreen
+                role="senior"
+                session={callSession}
+                busy={busy}
+                onAnswer={answerCall}
+                onDeclineCall={declineIncomingCall}
+                onDeclineOrRequestSos={declineCallAndRequestSos}
+                onHangUp={hangUp}
+                onToggleMute={toggleMute}
+                onToggleCamera={toggleCamera}
+                onEscalateSos={escalateSos}
+              />
+            </View>
+          ) : null}
+          {request?.status === 'responded' ? (
             <AppCard>
+              <AppText accessibilityRole="header" style={styles.responseTitle} variant="subtitle">
+                Respuesta enviada
+              </AppText>
+              <AppText style={styles.responseStatus}>
+                Tu familia ya recibió tu respuesta.
+              </AppText>
               <AppText>
-                Al pulsar “Tomar foto o video” se solicitará permiso para usar la cámara.
+                {request.responseMessage ?? 'Tu respuesta fue registrada correctamente.'}
               </AppText>
             </AppCard>
           ) : null}
-          <View style={styles.seniorCall}>
-            <VideoCallScreen
-              role="senior"
-              session={callSession}
-              busy={busy}
-              onAnswer={answerCall}
-              onDeclineOrRequestSos={declineCallAndRequestSos}
-              onToggleMute={toggleMute}
-              onToggleCamera={toggleCamera}
-              onEscalateSos={escalateSos}
-              onEcu911={async () => {
-                throw new Error('El despacho ECU-911 pertenece a M4 y no forma parte de esta demo M3.');
-              }}
-            />
-          </View>
+          {!request ? (
+            <AppCard>
+              <AppText accessibilityRole="header" variant="subtitle">
+                No hay revisiones pendientes
+              </AppText>
+              <AppText style={styles.demoNotice}>
+                Cuando tu familia envíe una revisión, aparecerá aquí.
+              </AppText>
+            </AppCard>
+          ) : null}
           <WellbeingAlertModal
             visible={request?.status === 'pending'}
             request={request}
@@ -525,13 +576,30 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surface,
   },
+  compactRoleSwitcher: {
+    paddingHorizontal: spacing.sm,
+  },
+  compactRoleButton: {
+    flexGrow: 1,
+    flexBasis: '100%',
+  },
   familyContent: {
     flex: 1,
+  },
+  wideFamilyContent: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 1180,
   },
   testControls: {
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xs,
+  },
+  wideTestControls: {
+    width: 280,
+    paddingRight: spacing.sm,
   },
   eventText: {
     color: colors.textMuted,
@@ -552,6 +620,14 @@ const styles = StyleSheet.create({
   },
   demoNotice: {
     color: colors.textMuted,
+  },
+  responseTitle: {
+    marginBottom: spacing.xs,
+  },
+  responseStatus: {
+    marginBottom: spacing.xs,
+    color: colors.success,
+    fontWeight: '700',
   },
   camera: {
     width: '100%',

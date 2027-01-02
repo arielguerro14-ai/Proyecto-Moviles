@@ -23,9 +23,9 @@ export class RespondWellbeingUseCase {
 
   constructor(
     private readonly requests: IWellbeingRequestRepository,
-    private readonly validateCamera: ValidateSeniorCameraUseCase,
     private readonly videoCall: IVideoCallPort,
     private readonly eventBus: IEventBusPort,
+    private readonly validateCamera?: ValidateSeniorCameraUseCase,
     runtime: UseCaseRuntime = {},
   ) {
     this.runtime = resolveUseCaseRuntime(runtime);
@@ -41,6 +41,10 @@ export class RespondWellbeingUseCase {
     }
     if (input.responseType === 'photo_video' && !input.media) {
       throw new TypeError('Photo or video responses must include captured frames.');
+    }
+    const validateCamera = this.validateCamera;
+    if (input.responseType === 'photo_video' && !validateCamera) {
+      throw new Error('Camera validation is not configured for photo or video responses.');
     }
 
     if (input.responseType === 'call') {
@@ -66,7 +70,7 @@ export class RespondWellbeingUseCase {
     });
 
     if (input.responseType === 'photo_video') {
-      const result = await this.validateCamera.execute({
+      const result = await validateCamera!.execute({
         media: input.media!,
         riskLevel: request.riskLevel,
       });

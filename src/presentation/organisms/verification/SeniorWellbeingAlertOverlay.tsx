@@ -81,15 +81,25 @@ export function SeniorWellbeingAlertOverlay({
 
 const styles = StyleSheet.create({
   card: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 640,
     gap: spacing.md,
+    padding: spacing.lg,
     borderColor: colors.primary,
     borderWidth: 2,
+    borderRadius: 20,
   },
   heading: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
   },
   title: {
     fontSize: 26,
+    flexShrink: 1,
   },
   error: {
     color: colors.danger,
