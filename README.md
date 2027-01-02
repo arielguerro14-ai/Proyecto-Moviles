@@ -43,11 +43,24 @@ src/
   análisis de fotogramas, videollamada, tono de llamada y programación de
   verificaciones automáticas y sus tiempos de gracia. El scheduler recibe
   callbacks de vencimiento y permite cancelar tanto el chequeo como la gracia.
-- `application/verification` implementa el cambio de política y el temporizador
-  automático, las solicitudes y respuestas de bienestar, la verificación de
-  cámara con fallback a videollamada y el ciclo de videollamada/SOS. Los cambios
-  de política publican el umbral en g y el intervalo para que otros módulos
-  puedan reaccionar.
+- `application/verification` contiene estos casos de uso:
+  - `ChangeRiskPolicyUseCase` actualiza el nivel, reinicia el contador y publica
+    `RiskPolicyUpdated` con el umbral g, el intervalo y la gracia.
+  - `RunAutoCheckSchedulerUseCase` controla la cuenta regresiva, el ciclo
+    automático, el período de gracia, `pause()`, `resume()` y `triggerNow()`.
+    Al vencer la gracia, escala a aviso familiar, videollamada o SOS según la
+    política; también reinicia el ciclo ante `SeniorCheckedIn` o una respuesta.
+  - `SendWellbeingRequestUseCase` crea solicitudes manuales con mensaje editable
+    y tipo de respuesta.
+  - `RespondWellbeingUseCase` procesa respuestas escritas, foto/video con análisis
+    automático de IA o una solicitud directa de videollamada.
+  - `ValidateSeniorCameraUseCase` envía ambos fotogramas, la diferencia entre
+    ellos y el nivel de riesgo; si falla el análisis, informa el error e intenta
+    iniciar una videollamada de respaldo.
+  - `ManageVideoCallUseCase` gestiona los estados de llamada, tono, silencio,
+    cámara, rechazo y solicitud SOS.
+- `IWellbeingRequestRepository` define la persistencia de solicitudes; los
+  adaptadores concretos todavía deben implementarse.
 - `IEventBusPort` e `IStoragePort` definen contratos independientes de la
   infraestructura. `InMemoryEventBus` publica eventos de forma asíncrona y
   permite cancelar suscripciones.
